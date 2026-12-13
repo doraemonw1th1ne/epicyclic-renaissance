@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>托勒密本轮宇宙交互星象仪 — Create: Epicyclic Renaissance</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #090d16;
+      --card: #111827;
+      --border: #1f2937;
+      --card-border: #1e293b;
+      --foreground: #f8fafc;
+      --muted-foreground: #94a3b8;
+      --primary: #d97706;
+      --primary-foreground: #ffffff;
+      --secondary: #1e293b;
+      --secondary-foreground: #e2e8f0;
+      --link: #38bdf8;
+    }
+    :root.light {
+      --background: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --card-border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --primary: #b45309;
+      --primary-foreground: #ffffff;
+      --secondary: #f1f5f9;
+      --secondary-foreground: #1e293b;
+      --link: #0284c7;
+    }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-3 sm:p-5 m-0 select-none">
+  <div class="max-w-7xl mx-auto space-y-4">
+    <!-- Top Header & Global Controls -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-base sm:text-lg font-semibold tracking-tight">⚙️ 托勒密本轮星象仪 (Ptolemaic Orrery)</span>
+          <span id="seedBadge" class="text-xs font-mono px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">Seed: #1211</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          模拟《至大论》偏心均轮、本轮、等距点（Equant）与太阳相位连杆 · 可拖拽中心大地圆盘上的 <span class="font-semibold text-[var(--foreground)]">★ 观测台</span> 测试地理视差
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <button id="btnPlay" class="px-3 py-1.5 rounded-lg font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition">
+          ⏸ 暂停运转
+        </button>
+        <button id="btnClearTrail" class="px-3 py-1.5 rounded-lg font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition">
+          🧹 清空轨迹
+        </button>
+        <button id="btnRandomSeed" class="px-3 py-1.5 rounded-lg font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition" title="模拟不同存档随机微调偏心距、拱线方向与齿比">
+          🎲 随机存档种子
+        </button>
+        <button id="btnFrameToggle" class="px-3 py-1.5 rounded-lg font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition" title="对比托勒密地心本轮模型与哥白尼日心参考系的几何等价关系">
+          🌍 视角：托勒密地心系
+        </button>
+        <button id="btnThemeToggle" class="px-3 py-1.5 rounded-lg font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition" title="切换深色星空/浅色羊皮卷主题">
+          🌓 主题
+        </button>
+      </div>
+    </div>
+
+    <!-- Planet Selector Strip -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5 overflow-x-auto">
+      <div id="planetTabs" class="flex items-center gap-1.5 min-w-max text-xs"></div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- Left Column: Main Orrery Canvas + Ground Telescope Zodiac Strip -->
+      <div class="lg:col-span-8 space-y-4 min-w-0">
+        <!-- Main Top-Down Orrery Card -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="font-semibold" id="canvasTitle">黄道俯视浑天星象图</span>
+              <span class="text-[var(--muted-foreground)] hidden sm:inline">（拖拽中心圆盘蓝点可移动玩家基地观星位置）</span>
+            </div>
+            <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#38bdf8"></span>顺行轨迹</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#f43f5e"></span>逆行弧段</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#f59e0b"></span>太阳连杆</span>
+            </div>
+          </div>
+          <div class="relative w-full aspect-square max-h-[540px] mx-auto">
+            <canvas id="orreryCanvas" class="w-full h-full rounded-lg cursor-grab active:cursor-grabbing block"></canvas>
+          </div>
+        </div>
+
+        <!-- Bottom Ground Observer Ecliptic Strip -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-semibold">🔭 基地望远镜仰望视角：黄道十二宫视运动与“顺 → 留 → 逆”轨迹带</span>
+            <span id="zodiacReadout" class="font-mono text-[var(--muted-foreground)]">--</span>
+          </div>
+          <div class="w-full h-32 sm:h-36">
+            <canvas id="eclipticCanvas" class="w-full h-full rounded-lg block"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Telemetry & Gear Controls -->
+      <div class="lg:col-span-4 space-y-4 min-w-0">
+        <!-- Vernier Quadrant & Alchemy Telemetry -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between border-b border-[var(--card-border)] pb-2">
+            <span class="text-xs font-semibold">📐 游标象限仪 & 占星炼金遥测</span>
+            <span id="motionStateBadge" class="text-xs font-semibold px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">顺行</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+              <div class="text-[var(--muted-foreground)]">基地实测视黄经</div>
+              <div id="obsLonVal" class="font-mono text-sm font-semibold mt-0.5 tabular-nums">0.00°</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+              <div class="text-[var(--muted-foreground)]">天枢标准真黄经</div>
+              <div id="trueLonVal" class="font-mono text-sm font-semibold mt-0.5 tabular-nums">0.00°</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+              <div class="text-[var(--muted-foreground)]">基地地理视差 Δθ</div>
+              <div id="parallaxVal" class="font-mono text-sm font-semibold mt-0.5 tabular-nums">+0.00°</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+              <div class="text-[var(--muted-foreground)]">视角速度 (ω_app)</div>
+              <div id="angVelVal" class="font-mono text-sm font-semibold mt-0.5 tabular-nums">+0.00 °/d</div>
+            </div>
+          </div>
+
+          <div id="alchemyAlert" class="p-2.5 rounded-lg border border-[var(--card-border)] bg-[var(--background)] text-xs space-y-1">
+            <div class="font-semibold" id="alchemyTitle">⚗️ 七曜当值炼金状态</div>
+            <div class="text-[var(--muted-foreground)] leading-relaxed" id="alchemyDesc">--</div>
+          </div>
+        </div>
+
+        <!-- Mechanical Sliders & Switches -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3.5 text-xs">
+          <div class="flex items-center justify-between border-b border-[var(--card-border)] pb-2">
+            <span class="font-semibold">🛠️ 浑天齿轮组与观测台参数调校</span>
+            <button id="btnResetParams" class="text-xs text-[var(--link)] hover:underline">重置默认</button>
+          </div>
+
+          <!-- Speed -->
+          <div class="space-y-1">
+            <div class="flex justify-between">
+              <label for="sliderSpeed" class="text-[var(--muted-foreground)]">发条时间流速</label>
+              <span id="valSpeed" class="font-mono tabular-nums">1.0x</span>
+            </div>
+            <input id="sliderSpeed" type="range" min="0.1" max="4.0" step="0.1" value="1.0" class="w-full accent-[var(--primary)]" />
+          </div>
+
+          <!-- Eccentricity -->
+          <div class="space-y-1" id="ctrlEccentricity">
+            <div class="flex justify-between">
+              <label for="sliderEcc" class="text-[var(--muted-foreground)]">均轮偏心距 (e / R)</label>
+              <span id="valEcc" class="font-mono tabular-nums">0.12</span>
+            </div>
+            <input id="sliderEcc" type="range" min="0" max="0.35" step="0.01" value="0.12" class="w-full accent-[var(--primary)]" />
+          </div>
+
+          <!-- Apsidal Angle -->
+          <div class="space-y-1" id="ctrlApsidal">
+            <div class="flex justify-between">
+              <label for="sliderApsidal" class="text-[var(--muted-foreground)]">偏心拱线经度 (ϖ)</label>
+              <span id="valApsidal" class="font-mono tabular-nums">125°</span>
+            </div>
+            <input id="sliderApsidal" type="range" min="0" max="359" step="1" value="125" class="w-full accent-[var(--primary)]" />
+          </div>
+
+          <!-- Epicycle Ratio -->
+          <div class="space-y-1" id="ctrlEpicycle">
+            <div class="flex justify-between">
+              <label for="sliderEpi" class="text-[var(--muted-foreground)]">本轮与均轮半径比 (r / R)</label>
+              <span id="valEpi" class="font-mono tabular-nums">0.38</span>
+            </div>
+            <input id="sliderEpi" type="range" min="0" max="0.72" step="0.01" value="0.38" class="w-full accent-[var(--primary)]" />
+          </div>
+
+          <!-- Observer Station Offset -->
+          <div class="space-y-1">
+            <div class="flex justify-between">
+              <label for="sliderObsDist" class="text-[var(--muted-foreground)]">玩家基地距天枢 (0,0) 距离</label>
+              <span id="valObsDist" class="font-mono tabular-nums">18 万格</span>
+            </div>
+            <input id="sliderObsDist" type="range" min="0" max="48" step="1" value="18" class="w-full accent-[var(--primary)]" />
+          </div>
+
+          <!-- Checkboxes -->
+          <div class="pt-1 border-t border-[var(--card-border)] space-y-2">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-[var(--muted-foreground)]">启用托勒密等距点 (Equant 销槽非匀速)</span>
+              <input id="chkEquant" type="checkbox" checked class="accent-[var(--primary)] w-4 h-4" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-[var(--muted-foreground)]">显示“太阳节拍器”相位锁定连杆</span>
+              <input id="chkSunLink" type="checkbox" checked class="accent-[var(--primary)] w-4 h-4" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-[var(--muted-foreground)]">显示水晶天球无空隙嵌套壳层边界</span>
+              <input id="chkSpheres" type="checkbox" checked class="accent-[var(--primary)] w-4 h-4" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Legend / Mechanism Note -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 text-xs space-y-1.5 text-[var(--muted-foreground)] leading-relaxed">
+          <div class="font-semibold text-[var(--foreground)]">💡 托勒密核心铁律直观验证</div>
+          <p id="mechanismExplain">
+            外行星（火/木/土）在本轮上的旋转指针始终平行于“天枢→平均太阳”连线：每当行星运行到太阳正对面（180° 冲日），指针必指向大地内侧，触发近地点高亮逆行！
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ZODIAC = [
+      { sym: '♈', name: '白羊' }, { sym: '♉', name: '金牛' }, { sym: '♊', name: '双子' },
+      { sym: '♋', name: '巨蟹' }, { sym: '♌', name: '狮子' }, { sym: '♍', name: '处女' },
+      { sym: '♎', name: '天秤' }, { sym: '♏', name: '天蝎' }, { sym: '♐', name: '射手' },
+      { sym: '♑', name: '摩羯' }, { sym: '♒', name: '水瓶' }, { sym: '♓', name: '双鱼' }
+    ];
+
+    const EARTH_DISC_R = 0.14;
+
+    const DEFAULT_PLANETS = [
+      {
+        id: 'moon', sym: '☽', name: '月球天', metal: '白银 (Silver)', color: '#cbd5e1',
+        kind: 'moon', R: 0.24, rRatio: 0.11, eccRatio: 0.08, apsidal: 45,
+        w1: 4.8, w2: -4.3, phase0: 20, epi0: 90,
+        lore: '月球天（第一重）：最近的水晶天球，产生显著的基地地理视差，盛产光学镀膜所需的月华纯银。'
+      },
+      {
+        id: 'mercury', sym: '☿', name: '水星天', metal: '朱砂/水银', color: '#a78bfa',
+        kind: 'inner', R: 0.36, rRatio: 0.36, eccRatio: 0.14, apsidal: 190,
+        w1: 1.0, w2: 4.15, phase0: 0, epi0: 35,
+        lore: '水星天（第二重·内行星）：均轮圆心被死死拴在“平均太阳”连线上，因此永远只在太阳左右摆动，仅作晨星或昏星。'
+      },
+      {
+        id: 'venus', sym: '♀', name: '金星天', metal: '紫铜 (Copper)', color: '#34d399',
+        kind: 'inner', R: 0.52, rRatio: 0.68, eccRatio: 0.04, apsidal: 70,
+        w1: 1.0, w2: 1.625, phase0: 0, epi0: 140,
+        lore: '金星天（第三重·内行星）：拥有巨大的本轮半径比（r/R ≈ 0.72），下合日转入内侧逆行时距离大地极近，亮度冠绝夜空。'
+      },
+      {
+        id: 'sun', sym: '☉', name: '太阳天', metal: '太阳金 (Sol)', color: '#fbbf24',
+        kind: 'sun', R: 0.68, rRatio: 0.0, eccRatio: 0.09, apsidal: 65,
+        w1: 1.0, w2: 0.0, phase0: 0, epi0: 0,
+        lore: '太阳天（第四重·宇宙节拍器）：无本轮（纯偏心圆轨道），统领所有内行星均轮与外行星本轮的相位齿轮。夜晚绕至大地背面化作下界“暗黑冥日”。'
+      },
+      {
+        id: 'mars', sym: '♂', name: '火星天', metal: '磁铁 (Iron)', color: '#fb7185',
+        kind: 'outer', R: 1.0, rRatio: 0.39, eccRatio: 0.14, apsidal: 125,
+        w1: 0.532, w2: 1.0, phase0: 110, epi0: 0,
+        lore: '火星天（第五重·外行星典范）：本轮指针始终平行于日地连线！每逢火星冲日必转入本轮内侧，走出最壮观的“Z”字逆行亮弧。'
+      },
+      {
+        id: 'jupiter', sym: '♃', name: '木星天', metal: '青铜锡 (Tin)', color: '#fb923c',
+        kind: 'outer', R: 1.32, rRatio: 0.19, eccRatio: 0.07, apsidal: 210,
+        w1: 0.22, w2: 1.0, phase0: 230, epi0: 0,
+        lore: '木星天（第六重·外行星）：均轮缓慢庄严，本轮每太阳年旋转一周，每年冲日时产生一次短促优雅的留与逆行。'
+      },
+      {
+        id: 'saturn', sym: '♄', name: '土星天', metal: '方铅 (Lead)', color: '#94a3b8',
+        kind: 'outer', R: 1.62, rRatio: 0.11, eccRatio: 0.08, apsidal: 280,
+        w1: 0.12, w2: 1.0, phase0: 315, epi0: 0,
+        lore: '土星天（第七重·外行星）：最外层行星水晶天球，紧邻第八重恒星天（末地苍穹），本轮细密，盛产隔绝以太辐射的方铅巨石环。'
+      }
+    ];
+
+    let planets = JSON.parse(JSON.stringify(DEFAULT_PLANETS));
+    let selectedMode = 'mars';
+    let heliocentricFrame = false;
+    let frameBlend = 0;
+    let playing = true;
+    let timeSpeed = 1.0;
+    let simDays = 0;
+    let seedNumber = 1211;
+
+    let obsAngle = -0.75;
+    let obsDistK = 18;
+    let isDraggingObs = false;
+
+    let useEquant = true;
+    let showSunLink = true;
+    let showSpheres = true;
+
+    let trails = {};
+    let eclipticHistory = [];
+
+    function resetTrails() {
+      trails = {};
+      planets.forEach(p => { trails[p.id] = []; });
+      eclipticHistory = [];
+    }
+    resetTrails();
+
+    const DEG = Math.PI / 180;
+    const RAD = 180 / Math.PI;
+
+    function normDeg(d) {
+      return ((d % 360) + 360) % 360;
+    }
+
+    function diffDeg(a, b) {
+      return ((a - b + 540) % 360) - 180;
+    }
+
+    function computeMeanSunRad(days) {
+      const sun = planets.find(p => p.id === 'sun');
+      return (sun.phase0 + days * sun.w1) * DEG;
+    }
+
+    function solvePlanetState(p, days) {
+      const meanSunRad = computeMeanSunRad(days);
+      const R = p.R;
+      const e = p.eccRatio * R;
+      const r = p.rRatio * R;
+      const wRad = p.apsidal * DEG;
+
+      const cx = e * Math.cos(wRad);
+      const cy = e * Math.sin(wRad);
+      const qx = useEquant ? 2 * cx : cx;
+      const qy = useEquant ? 2 * cy : cy;
+
+      let L;
+      if (p.kind === 'inner' || p.kind === 'sun') {
+        L = meanSunRad;
+      } else {
+        L = (p.phase0 + days * p.w1) * DEG;
+      }
+
+      const ux = Math.cos(L);
+      const uy = Math.sin(L);
+
+      const dx = qx - cx;
+      const dy = qy - cy;
+      const b = dx * ux + dy * uy;
+      const cTerm = (dx * dx + dy * dy) - R * R;
+      const disc = Math.max(0, b * b - cTerm);
+      const s = -b + Math.sqrt(disc);
+
+      const mx = qx + s * ux;
+      const my = qy + s * uy;
+
+      let epiAngle;
+      if (p.kind === 'sun') {
+        epiAngle = L;
+      } else if (p.kind === 'outer') {
+        epiAngle = meanSunRad + p.epi0 * DEG;
+      } else {
+        epiAngle = (p.epi0 + days * p.w2) * DEG;
+      }
+
+      const px = mx + r * Math.cos(epiAngle);
+      const py = my + r * Math.sin(epiAngle);
+
+      return { cx, cy, qx, qy, mx, my, px, py, R, r, e, L, epiAngle, meanSunRad };
+    }
+
+    function getObserverWorldPos() {
+      const distNorm = (obsDistK / 50) * EARTH_DISC_R;
+      return {
+        x: distNorm * Math.cos(obsAngle),
+        y: distNorm * Math.sin(obsAngle)
+      };
+    }
+
+    function computeTelemetry(p, days) {
+      const dt = 0.25;
+      const st0 = solvePlanetState(p, days - dt);
+      const st1 = solvePlanetState(p, days);
+      const st2 = solvePlanetState(p, days + dt);
+
+      const obs = getObserverWorldPos();
+
+      const trueLon1 = normDeg(Math.atan2(st1.py, st1.px) * RAD);
+      const obsLon0 = normDeg(Math.atan2(st0.py - obs.y, st0.px - obs.x) * RAD);
+      const obsLon1 = normDeg(Math.atan2(st1.py - obs.y, st1.px - obs.x) * RAD);
+      const obsLon2 = normDeg(Math.atan2(st2.py - obs.y, st2.px - obs.x) * RAD);
+
+      const angVel = diffDeg(obsLon2, obsLon0) / (2 * dt);
+      const parallax = diffDeg(obsLon1, trueLon1);
+      const distToObs = Math.hypot(st1.px - obs.x, st1.py - obs.y);
+
+      const sunSt = solvePlanetState(planets.find(x => x.id === 'sun'), days);
+      const sunLon = normDeg(Math.atan2(sunSt.py - obs.y, sunSt.px - obs.x) * RAD);
+      const elongation = diffDeg(obsLon1, sunLon);
+
+      return { state: st1, trueLon: trueLon1, obsLon: obsLon1, angVel, parallax, distToObs, elongation };
+    }
+
+    const tabsContainer = document.getElementById('planetTabs');
+
+    function renderTabs() {
+      tabsContainer.innerHTML = '';
+      const allBtn = document.createElement('button');
+      const isAll = selectedMode === 'all';
+      allBtn.className = `px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5 ${
+        isAll
+          ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'bg-[var(--background)] text-[var(--foreground)] border border-[var(--card-border)] hover:opacity-80'
+      }`;
+      allBtn.textContent = '🌌 七曜全景同屏';
+      allBtn.onclick = () => selectPlanet('all');
+      tabsContainer.appendChild(allBtn);
+
+      planets.forEach(p => {
+        const active = selectedMode === p.id;
+        const btn = document.createElement('button');
+        btn.className = `px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5 ${
+          active
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+            : 'bg-[var(--background)] text-[var(--foreground)] border border-[var(--card-border)] hover:opacity-80'
+        }`;
+        btn.innerHTML = `<span style="color:${active ? 'inherit' : p.color}" class="text-sm leading-none">${p.sym}</span><span>${p.name}</span>`;
+        btn.onclick = () => selectPlanet(p.id);
+        tabsContainer.appendChild(btn);
+      });
+    }
+
+    function getFocusedPlanet() {
+      if (selectedMode === 'all') return planets.find(p => p.id === 'mars');
+      return planets.find(p => p.id === selectedMode) || planets[4];
+    }
+
+    function syncControlsFromPlanet() {
+      const p = getFocusedPlanet();
+      const sliderEcc = document.getElementById('sliderEcc');
+      const sliderApsidal = document.getElementById('sliderApsidal');
+      const sliderEpi = document.getElementById('sliderEpi');
+
+      sliderEcc.value = p.eccRatio;
+      document.getElementById('valEcc').textContent = p.eccRatio.toFixed(2);
+
+      sliderApsidal.value = Math.round(p.apsidal);
+      document.getElementById('valApsidal').textContent = `${Math.round(p.apsidal)}°`;
+
+      sliderEpi.value = p.rRatio;
+      document.getElementById('valEpi').textContent = p.rRatio.toFixed(2);
+      sliderEpi.disabled = (p.kind === 'sun');
+      document.getElementById('ctrlEpicycle').style.opacity = (p.kind === 'sun') ? '0.45' : '1';
+
+      document.getElementById('mechanismExplain').textContent = p.lore;
+      document.getElementById('canvasTitle').textContent =
+        selectedMode === 'all'
+          ? '托勒密七重天 + 第八重恒星天全景俯视图（遥测聚焦：火星）'
+          : `${p.sym} ${p.name} · 均轮-本轮-等距点几何解剖图（对应金属：${p.metal}）`;
+    }
+
+    function selectPlanet(id) {
+      selectedMode = id;
+      eclipticHistory = [];
+      renderTabs();
+      syncControlsFromPlanet();
+    }
+
+    document.getElementById('btnPlay').onclick = (e) => {
+      playing = !playing;
+      e.currentTarget.textContent = playing ? '⏸ 暂停运转' : '▶ 继续运转';
+    };
+
+    document.getElementById('btnClearTrail').onclick = () => { resetTrails(); };
+
+    document.getElementById('btnFrameToggle').onclick = (e) => {
+      heliocentricFrame = !heliocentricFrame;
+      resetTrails();
+      e.currentTarget.textContent = heliocentricFrame
+        ? '☀️ 视角：等效日心对照系'
+        : '🌍 视角：托勒密地心系';
+    };
+
+    document.getElementById('btnThemeToggle').onclick = () => {
+      document.documentElement.classList.toggle('light');
+      renderFrame();
+    };
+
+    document.getElementById('btnRandomSeed').onclick = () => {
+      seedNumber = Math.floor(1000 + Math.random() * 9000);
+      document.getElementById('seedBadge').textContent = `Seed: #${seedNumber}`;
+      planets.forEach((p, idx) => {
+        const base = DEFAULT_PLANETS[idx];
+        p.eccRatio = Math.max(0.02, Math.min(0.30, +(base.eccRatio + (Math.random() - 0.5) * 0.14).toFixed(2)));
+        p.apsidal = Math.floor(Math.random() * 360);
+        if (p.kind !== 'sun') {
+          p.rRatio = Math.max(0.06, Math.min(0.70, +(base.rRatio * (0.85 + Math.random() * 0.3)).toFixed(2)));
+        }
+        if (p.kind !== 'inner' && p.kind !== 'sun') {
+          p.phase0 = Math.floor(Math.random() * 360);
+        }
+      });
+      resetTrails();
+      syncControlsFromPlanet();
+    };
+
+    document.getElementById('btnResetParams').onclick = () => {
+      planets = JSON.parse(JSON.stringify(DEFAULT_PLANETS));
+      seedNumber = 1211;
+      document.getElementById('seedBadge').textContent = 'Seed: #1211';
+      obsDistK = 18;
+      obsAngle = -0.75;
+      document.getElementById('sliderObsDist').value = 18;
+      document.getElementById('valObsDist').textContent = '18 万格';
+      useEquant = true;
+      showSunLink = true;
+      showSpheres = true;
+      document.getElementById('chkEquant').checked = true;
+      document.getElementById('chkSunLink').checked = true;
+      document.getElementById('chkSpheres').checked = true;
+      resetTrails();
+      syncControlsFromPlanet();
+    };
+
+    document.getElementById('sliderSpeed').oninput = (e) => {
+      timeSpeed = parseFloat(e.target.value);
+      document.getElementById('valSpeed').textContent = `${timeSpeed.toFixed(1)}x`;
+    };
+
+    document.getElementById('sliderEcc').oninput = (e) => {
+      const p = getFocusedPlanet();
+      p.eccRatio = parseFloat(e.target.value);
+      document.getElementById('valEcc').textContent = p.eccRatio.toFixed(2);
+      trails[p.id] = [];
+    };
+
+    document.getElementById('sliderApsidal').oninput = (e) => {
+      const p = getFocusedPlanet();
+      p.apsidal = parseFloat(e.target.value);
+      document.getElementById('valApsidal').textContent = `${Math.round(p.apsidal)}°`;
+      trails[p.id] = [];
+    };
+
+    document.getElementById('sliderEpi').oninput = (e) => {
+      const p = getFocusedPlanet();
+      if (p.kind === 'sun') return;
+      p.rRatio = parseFloat(e.target.value);
+      document.getElementById('valEpi').textContent = p.rRatio.toFixed(2);
+      trails[p.id] = [];
+    };
+
+    document.getElementById('sliderObsDist').oninput = (e) => {
+      obsDistK = parseFloat(e.target.value);
+      document.getElementById('valObsDist').textContent = `${obsDistK} 万格`;
+    };
+
+    document.getElementById('chkEquant').onchange = (e) => {
+      useEquant = e.target.checked;
+      resetTrails();
+    };
+    document.getElementById('chkSunLink').onchange = (e) => { showSunLink = e.target.checked; };
+    document.getElementById('chkSpheres').onchange = (e) => { showSpheres = e.target.checked; };
+
+    const orreryCanvas = document.getElementById('orreryCanvas');
+    const orreryCtx = orreryCanvas.getContext('2d');
+    const eclipticCanvas = document.getElementById('eclipticCanvas');
+    const eclipticCtx = eclipticCanvas.getContext('2d');
+
+    let currentScale = 1;
+    let currentCenter = { x: 0, y: 0 };
+
+    function getWorldScale(width, height) {
+      const minDim = Math.min(width, height);
+      if (selectedMode === 'all') {
+        return (minDim * 0.42) / 1.85;
+      }
+      const p = getFocusedPlanet();
+      const maxExtent = Math.max(0.85, p.R * (1 + p.rRatio + p.eccRatio) * 1.15);
+      return (minDim * 0.41) / maxExtent;
+    }
+
+    function pointerToEarthObs(clientX, clientY) {
+      const rect = orreryCanvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+
+      const sunSt = solvePlanetState(planets.find(p => p.id === 'sun'), simDays);
+      const earthCenterScreenX = currentCenter.x + (-frameBlend * sunSt.px) * currentScale;
+      const earthCenterScreenY = currentCenter.y - (-frameBlend * sunSt.py) * currentScale;
+
+      const dxWorld = (x - earthCenterScreenX) / currentScale;
+      const dyWorld = -(y - earthCenterScreenY) / currentScale;
+      const distWorld = Math.hypot(dxWorld, dyWorld);
+
+      obsAngle = Math.atan2(dyWorld, dxWorld);
+      const clampedRatio = Math.min(0.96, distWorld / EARTH_DISC_R);
+      obsDistK = Math.round(clampedRatio * 50);
+      document.getElementById('sliderObsDist').value = obsDistK;
+      document.getElementById('valObsDist').textContent = `${obsDistK} 万格`;
+    }
+
+    orreryCanvas.addEventListener('pointerdown', (e) => {
+      const rect = orreryCanvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const sunSt = solvePlanetState(planets.find(p => p.id === 'sun'), simDays);
+      const earthScreenX = currentCenter.x + (-frameBlend * sunSt.px) * currentScale;
+      const earthScreenY = currentCenter.y - (-frameBlend * sunSt.py) * currentScale;
+      const distPx = Math.hypot(x - earthScreenX, y - earthScreenY);
+
+      if (distPx <= Math.max(36, EARTH_DISC_R * currentScale * 1.35)) {
+        isDraggingObs = true;
+        orreryCanvas.setPointerCapture(e.pointerId);
+        pointerToEarthObs(e.clientX, e.clientY);
+      }
+    });
+
+    orreryCanvas.addEventListener('pointermove', (e) => {
+      if (isDraggingObs) pointerToEarthObs(e.clientX, e.clientY);
+    });
+    orreryCanvas.addEventListener('pointerup', () => { isDraggingObs = false; });
+    orreryCanvas.addEventListener('pointercancel', () => { isDraggingObs = false; });
+
+    function getThemePalette() {
+      const isLight = document.documentElement.classList.contains('light');
+      const cs = getComputedStyle(document.documentElement);
+      const fg = cs.getPropertyValue('--foreground').trim() || (isLight ? '#0f172a' : '#f8fafc');
+      const muted = cs.getPropertyValue('--muted-foreground').trim() || (isLight ? '#64748b' : '#94a3b8');
+      return {
+        isLight,
+        fg,
+        muted,
+        canvasBg: isLight ? '#f8fafc' : '#0b1120',
+        ringStroke: isLight ? 'rgba(180, 130, 40, 0.35)' : 'rgba(245, 185, 66, 0.28)',
+        sphereFill: isLight ? 'rgba(56, 189, 248, 0.05)' : 'rgba(56, 189, 248, 0.04)',
+        sphereBorder: isLight ? 'rgba(14, 165, 233, 0.22)' : 'rgba(125, 211, 252, 0.16)',
+        gridLine: isLight ? 'rgba(100, 116, 139, 0.16)' : 'rgba(148, 163, 184, 0.14)',
+        brass: isLight ? '#b45309' : '#f59e0b',
+        prograde: isLight ? '#0284c7' : '#38bdf8',
+        retrograde: '#f43f5e',
+        earthLand: isLight ? '#16a34a' : '#22c55e',
+        earthSea: isLight ? '#0284c7' : '#0369a1'
+      };
+    }
+
+    function resizeCanvas(canvas) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(1, Math.floor(rect.width * dpr));
+      const h = Math.max(1, Math.floor(rect.height * dpr));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      return { w: rect.width, h: rect.height, dpr };
+    }
+
+    function drawOrrery(pal) {
+      const { w, h, dpr } = resizeCanvas(orreryCanvas);
+      const ctx = orreryCtx;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      ctx.fillStyle = pal.canvasBg;
+      ctx.fillRect(0, 0, w, h);
+
+      const cx0 = w / 2;
+      const cy0 = h / 2;
+      currentCenter = { x: cx0, y: cy0 };
+      const scale = getWorldScale(w, h);
+      currentScale = scale;
+
+      const sunPlanet = planets.find(p => p.id === 'sun');
+      const sunState = solvePlanetState(sunPlanet, simDays);
+
+      const frameOx = frameBlend * sunState.px;
+      const frameOy = frameBlend * sunState.py;
+
+      const toScreen = (wx, wy) => ({
+        x: cx0 + (wx - frameOx) * scale,
+        y: cy0 - (wy - frameOy) * scale
+      });
+
+      const zodiacR = Math.min(w, h) * 0.46;
+      ctx.save();
+      ctx.strokeStyle = pal.ringStroke;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx0, cy0, zodiacR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx0, cy0, zodiacR - 18, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i < 12; i++) {
+        const a0 = i * 30 * DEG;
+        const aMid = (i * 30 + 15) * DEG;
+        ctx.strokeStyle = pal.ringStroke;
+        ctx.beginPath();
+        ctx.moveTo(cx0 + (zodiacR - 18) * Math.cos(a0), cy0 - (zodiacR - 18) * Math.sin(a0));
+        ctx.lineTo(cx0 + zodiacR * Math.cos(a0), cy0 - zodiacR * Math.sin(a0));
+        ctx.stroke();
+
+        ctx.fillStyle = pal.muted;
+        ctx.fillText(ZODIAC[i].sym, cx0 + (zodiacR - 9) * Math.cos(aMid), cy0 - (zodiacR - 9) * Math.sin(aMid));
+      }
+      ctx.restore();
+
+      const originScr = toScreen(0, 0);
+      ctx.strokeStyle = pal.gridLine;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, originScr.y);
+      ctx.lineTo(w, originScr.y);
+      ctx.moveTo(originScr.x, 0);
+      ctx.lineTo(originScr.x, h);
+      ctx.stroke();
+
+      const activeList = selectedMode === 'all'
+        ? planets
+        : [sunPlanet, getFocusedPlanet()].filter((v, i, a) => a.indexOf(v) === i);
+
+      if (showSpheres && frameBlend < 0.5) {
+        const listForShells = selectedMode === 'all' ? planets : [getFocusedPlanet()];
+        listForShells.forEach(p => {
+          const rInner = Math.max(EARTH_DISC_R * 1.05, p.R * (1 - p.eccRatio - p.rRatio));
+          const rOuter = p.R * (1 + p.eccRatio + p.rRatio);
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(originScr.x, originScr.y, rOuter * scale, 0, Math.PI * 2);
+          ctx.arc(originScr.x, originScr.y, rInner * scale, 0, Math.PI * 2, true);
+          ctx.fillStyle = pal.sphereFill;
+          ctx.fill();
+          ctx.strokeStyle = pal.sphereBorder;
+          ctx.setLineDash([3, 4]);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(originScr.x, originScr.y, rOuter * scale, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        });
+      }
+
+      const earthRadiusPx = Math.max(12, EARTH_DISC_R * scale);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(originScr.x, originScr.y, earthRadiusPx, 0, Math.PI * 2);
+      ctx.fillStyle = pal.earthSea;
+      ctx.globalAlpha = 0.28;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = pal.brass;
+      ctx.stroke();
+
+      ctx.fillStyle = pal.earthLand;
+      ctx.globalAlpha = 0.55;
+      [[0.1, 0.05, 0.36], [-0.38, 0.25, 0.24], [0.35, -0.32, 0.22], [-0.25, -0.35, 0.18]].forEach(([bx, by, br]) => {
+        ctx.beginPath();
+        ctx.arc(originScr.x + bx * earthRadiusPx, originScr.y - by * earthRadiusPx, br * earthRadiusPx, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+
+      ctx.fillStyle = pal.fg;
+      ctx.beginPath();
+      ctx.arc(originScr.x, originScr.y, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      const obsWorld = getObserverWorldPos();
+      const obsScr = toScreen(obsWorld.x, obsWorld.y);
+      ctx.save();
+      ctx.fillStyle = '#38bdf8';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(obsScr.x, obsScr.y, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      if (selectedMode !== 'all') {
+        ctx.font = '12px sans-serif';
+        ctx.fillStyle = pal.fg;
+        ctx.fillText('★基地', obsScr.x + 8, obsScr.y + 4);
+      }
+      ctx.restore();
+
+      const focused = getFocusedPlanet();
+
+      activeList.forEach(p => {
+        const st = solvePlanetState(p, simDays);
+        const isFocus = (selectedMode === 'all') || (p.id === focused.id);
+        const isDetailed = (selectedMode !== 'all' && p.id === focused.id);
+
+        if (frameBlend < 0.85) {
+          const cScr = toScreen(st.cx, st.cy);
+          ctx.save();
+          ctx.globalAlpha = (1 - frameBlend) * (isDetailed ? 0.85 : 0.35);
+          ctx.strokeStyle = isDetailed ? pal.brass : pal.muted;
+          ctx.lineWidth = isDetailed ? 1.5 : 1;
+          ctx.beginPath();
+          ctx.arc(cScr.x, cScr.y, st.R * scale, 0, Math.PI * 2);
+          ctx.stroke();
+
+          if (isDetailed) {
+            const qScr = toScreen(st.qx, st.qy);
+            const mScr = toScreen(st.mx, st.my);
+
+            ctx.fillStyle = pal.brass;
+            ctx.beginPath();
+            ctx.arc(cScr.x, cScr.y, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.font = '12px sans-serif';
+            ctx.fillText('C(均轮心)', cScr.x + 6, cScr.y - 6);
+
+            if (useEquant && st.e > 0.001) {
+              ctx.strokeStyle = '#a855f7';
+              ctx.fillStyle = '#a855f7';
+              ctx.lineWidth = 1.2;
+              ctx.setLineDash([4, 3]);
+              ctx.beginPath();
+              ctx.moveTo(qScr.x, qScr.y);
+              ctx.lineTo(mScr.x, mScr.y);
+              ctx.stroke();
+              ctx.setLineDash([]);
+
+              ctx.beginPath();
+              ctx.arc(qScr.x, qScr.y, 4, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.fillText('Q(等距点)', qScr.x + 6, qScr.y + 12);
+            }
+          }
+          ctx.restore();
+        }
+
+        if (st.r > 0.001 && frameBlend < 0.85) {
+          const mScr = toScreen(st.mx, st.my);
+          const pScr = toScreen(st.px, st.py);
+          ctx.save();
+          ctx.globalAlpha = (1 - frameBlend) * (isDetailed ? 0.9 : 0.45);
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = isDetailed ? 1.5 : 1;
+          ctx.beginPath();
+          ctx.arc(mScr.x, mScr.y, st.r * scale, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.lineWidth = isDetailed ? 2 : 1.2;
+          ctx.beginPath();
+          ctx.moveTo(mScr.x, mScr.y);
+          ctx.lineTo(pScr.x, pScr.y);
+          ctx.stroke();
+
+          ctx.fillStyle = pal.brass;
+          ctx.beginPath();
+          ctx.arc(mScr.x, mScr.y, 3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        if (showSunLink && isDetailed && frameBlend < 0.5 && p.kind !== 'sun' && p.kind !== 'moon') {
+          const mScr = toScreen(st.mx, st.my);
+          const pScr = toScreen(st.px, st.py);
+          const meanSunX = sunPlanet.R * Math.cos(st.meanSunRad);
+          const meanSunY = sunPlanet.R * Math.sin(st.meanSunRad);
+          const msScr = toScreen(meanSunX, meanSunY);
+
+          ctx.save();
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([5, 4]);
+          if (p.kind === 'inner') {
+            ctx.beginPath();
+            ctx.moveTo(originScr.x, originScr.y);
+            ctx.lineTo(msScr.x, msScr.y);
+            ctx.lineTo(mScr.x, mScr.y);
+            ctx.stroke();
+          } else if (p.kind === 'outer') {
+            ctx.beginPath();
+            ctx.moveTo(originScr.x, originScr.y);
+            ctx.lineTo(msScr.x, msScr.y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(mScr.x, mScr.y);
+            ctx.lineTo(pScr.x, pScr.y);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        const trail = trails[p.id] || [];
+        if (trail.length > 1 && isFocus) {
+          ctx.save();
+          ctx.lineWidth = isDetailed ? 2.2 : 1.5;
+          for (let i = 1; i < trail.length; i++) {
+            const pt0 = trail[i - 1];
+            const pt1 = trail[i];
+            const s0 = {
+              x: cx0 + (pt0.x - frameBlend * pt0.sunX) * scale,
+              y: cy0 - (pt0.y - frameBlend * pt0.sunY) * scale
+            };
+            const s1 = {
+              x: cx0 + (pt1.x - frameBlend * pt1.sunX) * scale,
+              y: cy0 - (pt1.y - frameBlend * pt1.sunY) * scale
+            };
+            ctx.globalAlpha = 0.18 + 0.82 * (i / trail.length);
+            ctx.strokeStyle = pt1.retro ? pal.retrograde : pal.prograde;
+            ctx.beginPath();
+            ctx.moveTo(s0.x, s0.y);
+            ctx.lineTo(s1.x, s1.y);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        if (isDetailed && frameBlend < 0.2) {
+          const pScr = toScreen(st.px, st.py);
+          ctx.save();
+          ctx.strokeStyle = pal.muted;
+          ctx.setLineDash([3, 3]);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(originScr.x, originScr.y);
+          ctx.lineTo(pScr.x, pScr.y);
+          ctx.stroke();
+
+          ctx.setLineDash([]);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.globalAlpha = 0.7;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(obsScr.x, obsScr.y);
+          ctx.lineTo(pScr.x, pScr.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        const pScr = toScreen(st.px, st.py);
+        ctx.save();
+        const radiusPx = p.kind === 'sun' ? 8 : (isDetailed ? 6.5 : 4.8);
+        if (p.kind === 'sun') {
+          ctx.shadowColor = '#fbbf24';
+          ctx.shadowBlur = 14;
+        }
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(pScr.x, pScr.y, radiusPx, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = pal.canvasBg;
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+        ctx.font = '12px sans-serif';
+        ctx.fillStyle = pal.fg;
+        ctx.fillText(`${p.sym}`, pScr.x + radiusPx + 4, pScr.y + 4);
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    function drawEclipticStrip(pal, tel, focused) {
+      const { w, h, dpr } = resizeCanvas(eclipticCanvas);
+      const ctx = eclipticCtx;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      ctx.fillStyle = pal.canvasBg;
+      ctx.fillRect(0, 0, w, h);
+
+      const padX = 16;
+      const innerW = w - padX * 2;
+      const midY = h * 0.56;
+
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'center';
+      for (let i = 0; i <= 12; i++) {
+        const x = padX + (i / 12) * innerW;
+        ctx.strokeStyle = pal.gridLine;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, 24);
+        ctx.lineTo(x, h - 10);
+        ctx.stroke();
+
+        if (i < 12) {
+          const cx = padX + ((i + 0.5) / 12) * innerW;
+          ctx.fillStyle = pal.muted;
+          ctx.fillText(`${ZODIAC[i].sym}${ZODIAC[i].name}`, cx, 14);
+        }
+      }
+
+      ctx.strokeStyle = pal.ringStroke;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(padX, midY);
+      ctx.lineTo(w - padX, midY);
+      ctx.stroke();
+
+      const sunSt = solvePlanetState(planets.find(p => p.id === 'sun'), simDays);
+      const obs = getObserverWorldPos();
+      const sunObsLon = normDeg(Math.atan2(sunSt.py - obs.y, sunSt.px - obs.x) * RAD);
+      const sunX = padX + (sunObsLon / 360) * innerW;
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(sunX, midY, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      for (let i = 1; i < eclipticHistory.length; i++) {
+        const a = eclipticHistory[i - 1];
+        const b = eclipticHistory[i];
+        if (Math.abs(b.lon - a.lon) > 120) continue;
+        const x0 = padX + (a.lon / 360) * innerW;
+        const x1 = padX + (b.lon / 360) * innerW;
+        const y0 = midY - a.latOffset * (h * 0.28);
+        const y1 = midY - b.latOffset * (h * 0.28);
+
+        ctx.strokeStyle = b.retro ? pal.retrograde : pal.prograde;
+        ctx.globalAlpha = 0.2 + 0.8 * (i / eclipticHistory.length);
+        ctx.lineWidth = b.retro ? 2.8 : 1.8;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      const trueX = padX + (tel.trueLon / 360) * innerW;
+      ctx.strokeStyle = pal.muted;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(trueX, midY, 5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const curLat = eclipticHistory.length ? eclipticHistory[eclipticHistory.length - 1].latOffset : 0;
+      const obsX = padX + (tel.obsLon / 360) * innerW;
+      const obsY = midY - curLat * (h * 0.28);
+      const minD = Math.max(0.12, focused.R * (1 - focused.rRatio - focused.eccRatio));
+      const brightnessScale = Math.min(1.8, Math.max(0.85, (focused.R / Math.max(minD, tel.distToObs))));
+
+      ctx.fillStyle = focused.color;
+      ctx.beginPath();
+      ctx.arc(obsX, obsY, 5.5 * brightnessScale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function updateTelemetryUI(tel, focused) {
+      const zodIdx = Math.floor(tel.obsLon / 30) % 12;
+      const zodDeg = (tel.obsLon % 30).toFixed(1);
+      document.getElementById('zodiacReadout').textContent =
+        `${focused.sym} 位于 ${ZODIAC[zodIdx].sym}${ZODIAC[zodIdx].name}宫 ${zodDeg}° · 距太阳黄经差 ${tel.elongation >= 0 ? '+' : ''}${tel.elongation.toFixed(1)}°`;
+
+      document.getElementById('obsLonVal').textContent = `${tel.obsLon.toFixed(2)}°`;
+      document.getElementById('trueLonVal').textContent = `${tel.trueLon.toFixed(2)}°`;
+
+      const pSign = tel.parallax >= 0 ? '+' : '';
+      const pEl = document.getElementById('parallaxVal');
+      pEl.textContent = `${pSign}${tel.parallax.toFixed(2)}°`;
+      pEl.style.color = Math.abs(tel.parallax) > 0.5 ? '#38bdf8' : '';
+
+      const vSign = tel.angVel >= 0 ? '+' : '';
+      document.getElementById('angVelVal').textContent = `${vSign}${tel.angVel.toFixed(2)} °/d`;
+
+      const badge = document.getElementById('motionStateBadge');
+      const alTitle = document.getElementById('alchemyTitle');
+      const alDesc = document.getElementById('alchemyDesc');
+
+      const absVel = Math.abs(tel.angVel);
+      if (focused.kind !== 'sun' && absVel < 0.08) {
+        badge.textContent = '⏸ 留 (Stationary)';
+        badge.style.background = '#f59e0b';
+        badge.style.color = '#0f172a';
+        alTitle.textContent = `🌟 【天时窗口触发】${focused.name}“留点”星下锁定！`;
+        alDesc.textContent = `视角速度归零，星象仪离合器啮合！此刻是驾驶飞艇爬升切入${focused.name}水晶天球、或采集高纯星界${focused.metal}的最佳发射窗口。`;
+      } else if (tel.angVel < 0) {
+        badge.textContent = '↩ 逆行 (Retrograde)';
+        badge.style.background = '#f43f5e';
+        badge.style.color = '#ffffff';
+        const isOpposition = Math.abs(Math.abs(tel.elongation) - 180) < 22;
+        alTitle.textContent = isOpposition
+          ? `🔥 【冲日近地点】${focused.name}逆行极盛期`
+          : `⚠️ 【逆行期】${focused.name}转入本轮近地侧`;
+        alDesc.textContent = isOpposition
+          ? `外行星冲日且距大地最近、视亮度达峰值！屋顶菲涅尔聚光镜催化【${focused.metal}】黄化反应速率提升 200%，但需注意滤除逆行躁动硫渣。`
+          : `行星正沿本轮内侧倒行，视直径显著放大；适合游标象限仪高频采样以拟合本轮半径比 r/R。`;
+      } else {
+        badge.textContent = '↪ 顺行 (Prograde)';
+        badge.style.background = '';
+        badge.style.color = '';
+        alTitle.textContent = `⚗️ 常规顺行期 · ${focused.metal}`;
+        alDesc.textContent = Math.abs(tel.parallax) > 0.8
+          ? `当前基地偏离天枢 (0,0) 产生 ${pSign}${tel.parallax.toFixed(2)}° 地理视差——若仅凭单站数据搭齿轮星象仪会误判偏心率，建议跨大陆双站三角校准！`
+          : `行星平稳顺行中。试着调大“本轮半径比”或点击右上角“🎲 随机存档种子”观察不同世界的逆行弧度变化。`;
+      }
+    }
+
+    let lastTs = performance.now();
+    let sampleAccum = 0;
+
+    function stepSimulation(now) {
+      const dtSec = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+
+      const targetBlend = heliocentricFrame ? 1 : 0;
+      frameBlend += (targetBlend - frameBlend) * Math.min(1, dtSec * 7);
+
+      if (playing) {
+        const deltaDays = dtSec * 38 * timeSpeed;
+        simDays += deltaDays;
+        sampleAccum += deltaDays;
+
+        if (sampleAccum >= 0.9) {
+          sampleAccum = 0;
+          const sunSt = solvePlanetState(planets.find(p => p.id === 'sun'), simDays);
+
+          planets.forEach(p => {
+            const tel = computeTelemetry(p, simDays);
+            const arr = trails[p.id];
+            arr.push({
+              x: tel.state.px,
+              y: tel.state.py,
+              sunX: sunSt.px,
+              sunY: sunSt.py,
+              retro: tel.angVel < 0
+            });
+            if (arr.length > 420) arr.shift();
+          });
+
+          const focused = getFocusedPlanet();
+          const fTel = computeTelemetry(focused, simDays);
+          const latWave = 0.55 * Math.sin(fTel.state.epiAngle + 0.6);
+          eclipticHistory.push({
+            lon: fTel.obsLon,
+            latOffset: focused.kind === 'sun' ? 0 : latWave,
+            retro: fTel.angVel < 0
+          });
+          if (eclipticHistory.length > 260) eclipticHistory.shift();
+        }
+      }
+
+      renderFrame();
+      requestAnimationFrame(stepSimulation);
+    }
+
+    function renderFrame() {
+      const pal = getThemePalette();
+      const focused = getFocusedPlanet();
+      const tel = computeTelemetry(focused, simDays);
+
+      drawOrrery(pal);
+      drawEclipticStrip(pal, tel, focused);
+      updateTelemetryUI(tel, focused);
+    }
+
+    window.addEventListener('resize', renderFrame);
+
+    renderTabs();
+    syncControlsFromPlanet();
+    requestAnimationFrame(stepSimulation);
+  </script>
+</body>
+</html>

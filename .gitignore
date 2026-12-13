@@ -1,0 +1,18 @@
+# IDE & OS
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+Thumbs.db
+
+# Gradle & NeoForge Build
+.gradle/
+build/
+**/build/
+run/
+**/run/
+out/
+logs/
+crash-reports/
